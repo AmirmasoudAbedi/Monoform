@@ -5,6 +5,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build"
+        required: true
+        default: "v1.0.0"
+        type: string
 
 permissions:
   contents: write
@@ -16,6 +23,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -26,12 +35,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Electron binary
+        run: node node_modules/electron/install.js
+
+      - name: Verify Electron installation
+        shell: pwsh
+        run: |
+          if (!(Test-Path "node_modules/electron/dist/version")) {
+            throw "Electron binary installation failed."
+          }
+
       - name: Build Windows installer
         run: npm run make:win
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Monoform ${{ github.ref_name }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Monoform ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: out/make/**/*.exe
