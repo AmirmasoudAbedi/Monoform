@@ -32,6 +32,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Monoform ${{ github.ref_name }} — First Release
+          name: Monoform ${{ github.ref_name }}
           generate_release_notes: true
           files: out/make/**/*.exe
